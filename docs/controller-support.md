@@ -5,6 +5,23 @@
 
 ---
 
+## 0. 手元のコントローラー（2026-11-29 に取扱説明書の写真で確認）
+
+届いたのは GameSir Nova Lite 2 ではなく **「Wireless Controller for N-SL（Model No.T23）」**（Switch 互換・サードパーティ製）。
+
+| 項目 | 内容 | ゲーム側の扱い |
+|---|---|---|
+| ボタン配置 | Nintendo 式：右＝A・下＝B・上＝X・左＝Y、L／R／ZL／ZR、−／＋、HOME、スクリーンショット、TURBO、背面 M1／M2 | 位置で読む。表記は Nintendo（B A Y X・L R ZL ZR・−＋） |
+| Bluetooth（5.0） | Switch の Pro コントローラーとしてつながる | 名前（`Pro Controller`・`057e`）から Nintendo 配置と判定し、**右の A で決定**（自動） |
+| 有線（USB-C） | Windows では「Xbox 360 controller for windows」（XInput）として認識 | 名前は Xbox なので、表記がずれる時は「コントローラー設定 → ボタンの表記 → Nintendo」 |
+| 2.4GHz | **無し**（受信機が付属しない） | Windows は有線か Bluetooth で確認 |
+| 振動 | 本体側で 4 段階（TURBO＋左スティック上下） | ブラウザが振動の機能を出す環境だけ。診断画面で確かめる |
+| TURBO・M1／M2 | コントローラー内で処理（連射・マクロ） | ゲームからは普通のボタンとして見える。特別な対応は不要 |
+
+- iPhone・iPad（iOS 16 以降）は純正の Pro コントローラーには対応しているが、**互換品がそう認識されるかは機種次第**（未確認）。
+- Android は Pro コントローラーとしてペアリングできる端末が多いが、ボタンの並び・「戻る」扱いは機種次第（未確認）。
+- 設定の「決定ボタンの位置」は 自動（Nintendo 配置なら右・ほかは下）／下／右 から選べる。
+
 ## 1. 調査結果（既存プロジェクト）
 
 | 項目 | 内容 |
@@ -122,15 +139,15 @@ Gamepad API ──► input/input-manager.js（INPUT）
 > 30 日を最初から最後まで 1 回で通す確認は時間がかかるため、自動では「最終日にしてからエンディングまで」を確かめている。
 
 ### 実機（**未実施**：この環境ではコントローラーと端末をつなげない）
-次の表を埋めてください。`gamepad.html` で接続名・配置・ボタン・振動を確認 → 本編を 1 日ぶん遊ぶ → ミニゲーム 2〜3 本 → 抜き差し。
+次の表を埋めてください。`gamepad.html` で全ボタンを押してから「📋 診断結果をコピー」→ チャットに貼る → 本編を 1 日ぶん遊ぶ → ミニゲーム 2〜3 本 → 抜き差し。
 
 | 端末・ブラウザ | 接続 | 認識・配置 | 全ボタン | 振動 | 1 日遊ぶ | 切断で停止 | 備考 |
 |---|---|---|---|---|---|---|---|
 | Windows・Chrome／Edge | USB 有線 | | | | | | |
-| Windows・Chrome／Edge | 2.4GHz | | | | | | |
+| Windows・Chrome／Edge | 2.4GHz | — | — | — | — | — | T23 は 2.4GHz 非対応 |
 | Windows・Chrome／Edge | Bluetooth | | | | | | |
 | Android・Chrome | Bluetooth | | | | | | B＝戻るにならないか |
-| iPhone・Safari／ホーム画面 | Bluetooth | | | | | | Nova Lite 2 の iOS モード |
+| iPhone・Safari／ホーム画面 | Bluetooth | | | | | | Pro コントローラーとして認識されるか |
 | iPad・Safari／ホーム画面 | Bluetooth | | | | | | |
 | スマホ単体（タッチのみ） | — | — | — | — | | — | 横・縦 |
 
