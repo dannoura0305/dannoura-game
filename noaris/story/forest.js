@@ -128,6 +128,8 @@
     '?forest_promise forest|ほら、俺、難しいこと考えると、すぐ頭が痛くなるから。',
     '?!forest_promise forest|外か。外には……明日がある。',
     '?!forest_promise forest|明日がある場所は、怖いんだ。お前にとっては。',
+    '?!forest_promise me|どうして、わたしにとって、なの？',
+    '?!forest_promise forest|……分かんない。でも、そう思うんだ。ずっと前から。',
     'forest|なあ、{name}。この森の中なら、何回でも同じ一日をやり直せる。迷子になっても、俺が見つける。',
     'forest|怖いことを思い出しそうになったら、忘れの実がある。',
     'me|ずっと、同じ一日を？',
