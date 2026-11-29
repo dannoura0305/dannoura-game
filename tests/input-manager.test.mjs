@@ -108,6 +108,24 @@ test('決定ボタンの位置：右にすると confirm＝B・cancel＝A（設�
   assert.match(w.localStorage.getItem('dannoura_pad_opts'), /east/);
 });
 
+test('Switch 配置（T23 など Pro コントローラーとして接続）：自動で右の A が決定・表記は Nintendo', () => {
+  const w = boot(), I = w.INPUT, p = pad({ id: 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)' }); w.navigator.pads = [p];
+  I.poll(1);
+  assert.equal(I.family(), 'nintendo'); assert.equal(I.confirmEast(), true);
+  assert.equal(I.actionButton('confirm'), 'B', '標準配置の 1 番＝右の位置');
+  assert.equal(I.label(I.actionButton('confirm')), 'A', '右のボタンの印字は A');
+  assert.equal(I.label(I.actionButton('cancel')), 'B');
+  I.setOpt('confirm', 'south'); assert.equal(I.confirmEast(), false, '下に固定もできる');
+});
+
+test('ボタンの表記の設定：XInput（Xbox 360 と名乗る）でも Nintendo 表記にできる', () => {
+  const w = boot(), I = w.INPUT, p = pad({ id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)' }); w.navigator.pads = [p];
+  I.poll(1); assert.equal(I.family(), 'xbox'); assert.equal(I.confirmEast(), false);
+  I.setOpt('labels', 'nintendo');
+  assert.equal(I.family(), 'nintendo'); assert.equal(I.label('START'), '＋'); assert.equal(I.confirmEast(), true);
+  assert.match(w.localStorage.getItem('dannoura_pad_opts'), /nintendo/);
+});
+
 test('複数台：どちらのボタンも効き、最後に押した台が「今の台」', () => {
   const w = boot(), I = w.INPUT, a = pad(), b = pad({ index: 1, id: 'DualSense Wireless Controller' }); w.navigator.pads = [a, b];
   I.poll(1); press(b, 1); I.poll(2);

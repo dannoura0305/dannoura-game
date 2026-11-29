@@ -63,7 +63,9 @@
   // ── 設定（この端末に保存） ──
   const OPT_KEY = 'dannoura_pad_opts';
   const MAP_KEY = 'dannoura_pad_maps';
-  const DEF_OPTS = { confirm: 'south', deadzone: 0.22, rumble: true, cursorSpeed: 1 };
+  // confirm：決定ボタンの位置 auto（Nintendo 配置なら右・ほかは下）／south（下）／east（右）
+  // labels：ボタンの表記 auto（名前から推定）／xbox／ps／nintendo（XInput で Xbox と名乗る Switch 配置の機種など、推定が外れる時に選ぶ）
+  const DEF_OPTS = { confirm: 'auto', labels: 'auto', deadzone: 0.22, rumble: true, cursorSpeed: 1 };
   function lsGet(k) { try { return root.localStorage ? root.localStorage.getItem(k) : null; } catch (e) { return null; } }
   function lsSet(k, v) { try { if (root.localStorage) root.localStorage.setItem(k, v); } catch (e) { /* 保存できない環境（プライベート等）はそのまま */ } }
   function loadJSON(k, d) { try { const v = JSON.parse(lsGet(k) || 'null'); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } }
@@ -91,13 +93,17 @@
     setOpt(k, v) { this.opts[k] = v; lsSet(OPT_KEY, JSON.stringify(this.opts)); this.emit('opts', this.opts); },
     setMap(id, map) { if (map) this.maps[id] = map; else delete this.maps[id]; lsSet(MAP_KEY, JSON.stringify(this.maps)); },
     /** 論理ボタンの表示名（流儀と「決定ボタンの位置」に合わせる） */
+    /** 表記の流儀（設定で決めていればそれ、自動なら今の台の名前から） */
+    family() { return LABELS[this.opts.labels] ? this.opts.labels : (this.state.family || 'xbox'); },
+    /** 決定ボタンが右（○・Nintendo の A）か */
+    confirmEast() { const c = this.opts.confirm; return c === 'east' || (c !== 'south' && this.family() === 'nintendo'); },
     label(b, fam) {
-      const T = LABELS[fam || this.state.family] || LABELS.xbox;
+      const T = LABELS[fam || this.family()] || LABELS.xbox;
       return T[b] || b;
     },
     /** アクション → 論理ボタン（決定・キャンセルは設定で入れ替わる） */
     actionButton(act) {
-      const east = this.opts.confirm === 'east';
+      const east = this.confirmEast();
       if (act === 'confirm') return east ? 'B' : 'A';
       if (act === 'cancel') return east ? 'A' : 'B';
       return ({ status: 'Y', menu: 'START', help: 'SELECT', tabPrev: 'LB', tabNext: 'RB', fast: 'RT', cursor: 'R3', click: 'RT', up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT' })[act] || null;

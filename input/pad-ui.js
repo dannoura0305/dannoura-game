@@ -216,7 +216,7 @@ body:not(.input-pad) .pad-focus{outline:none!important;box-shadow:none!important
     if (m && m[2]) return `<span class="pad-kbd">${I.label('DPAD')}${m[2]}</span>`;
     if (T[b]) return `<span class="pad-kbd">${T[b]}</span>`;
     // 決定ボタンを右にしていれば A と B を入れ替えて見せる
-    const swap = I.opts.confirm === 'east' && (b === 'A' || b === 'B') ? (b === 'A' ? 'B' : 'A') : b;
+    const swap = I.confirmEast() && (b === 'A' || b === 'B') ? (b === 'A' ? 'B' : 'A') : b;
     return `<span class="pad-kbd f-${swap}">${esc(I.label(swap))}</span>`;
   }
   function kbdList(s) { return String(s).split('/').map(kbd).join(''); }
@@ -265,7 +265,7 @@ body:not(.input-pad) .pad-focus{outline:none!important;box-shadow:none!important
     ctx = ctx || W.under;
     const p = profileOf(ctx) || PROF().ui;
     const tabs = ['ui', 'home', 'song'].concat(Object.keys(PROF()).filter(k => !['ui', 'home', 'song', 'vkbd', 'page'].includes(k)));
-    const conf = I.opts.confirm === 'east' ? '右（' + I.label('B') + '）' : '下（' + I.label('A') + '）';
+    const conf = I.confirmEast() ? '右（' + I.label('B') + '）' : '下（' + I.label('A') + '）';
     const rows = (p.help || []).map(([b, t]) => `<tr><td>${kbdList(b)}</td><td>${esc(t)}</td></tr>`).join('');
     const common = `<tr><td>${kbd('START')}</td><td>一時停止メニュー</td></tr><tr><td>${kbd('SELECT')}</td><td>この操作方法</td></tr>`;
     openWin('help', `<h2>操作方法：${esc(p.name || '')}<small>決定ボタン：${esc(conf)}　<button type="button" data-pad="close" style="padding:2px 10px;font-size:12px">閉じる</button></small></h2>
@@ -276,7 +276,8 @@ body:not(.input-pad) .pad-focus{outline:none!important;box-shadow:none!important
   function optsWin() {
     const o = I.opts, sp = +o.cursorSpeed || 1;
     openWin('opts', `<h2>コントローラー設定<small>この端末に保存</small></h2><div class="pad-btns">
-      <button type="button" data-pad="opt:confirm">決定ボタンの位置：${o.confirm === 'east' ? '右（○・Nintendo の A）' : '下（A・×）'}</button>
+      <button type="button" data-pad="opt:confirm">決定ボタンの位置：${{ auto: '自動', south: '下', east: '右' }[o.confirm] || '自動'}（いま：${I.confirmEast() ? '右の ' + I.label('B') : '下の ' + I.label('A')}）</button>
+      <button type="button" data-pad="opt:labels">ボタンの表記：${{ auto: '自動', xbox: 'Xbox（A B X Y）', ps: 'PlayStation（× ○ □ △）', nintendo: 'Nintendo（B A Y X）' }[o.labels] || '自動'}${o.labels === 'auto' || !o.labels ? '（いま：' + ({ xbox: 'Xbox', ps: 'PlayStation', nintendo: 'Nintendo' })[I.family()] + '）' : ''}</button>
       <button type="button" data-pad="opt:rumble">振動：${o.rumble ? 'オン' : 'オフ'}${I.canRumble() ? '' : '（この端末・ブラウザでは振動できません）'}</button>
       <button type="button" data-pad="opt:cursor">仮想カーソルの速さ：${sp < 0.8 ? 'ゆっくり' : sp > 1.2 ? '速い' : 'ふつう'}</button>
       <button type="button" data-pad="opt:dz">スティックの遊び：${Math.round((+o.deadzone || 0.22) * 100)}%</button>
@@ -284,7 +285,7 @@ body:not(.input-pad) .pad-focus{outline:none!important;box-shadow:none!important
       <button type="button" data-pad="close">閉じる</button></div>`, () => (W.from === 'pause' ? pauseMenu() : closeWin()));
   }
   function diagWin() {
-    openWin('diag', `<h2>ゲームパッド診断<small>割り当ての学習中は B 長押し（1 秒）で閉じる</small></h2><div id="pad-diag-host"></div><div class="pad-btns" style="margin-top:8px"><button type="button" data-pad="close">閉じる</button></div>`, () => act('close'));
+    openWin('diag', `<h2>ゲームパッド診断<small>${esc(I.label(I.actionButton('cancel')))} を 1 秒長押しで閉じる</small></h2><div id="pad-diag-host"></div><div class="pad-btns" style="margin-top:8px"><button type="button" data-pad="close">閉じる</button></div>`, () => act('close'));
     if (window.PADDIAG) PADDIAG.mount($('#pad-diag-host'), { embedded: true });
     else $('#pad-diag-host').innerHTML = '<p>診断画面は <a href="gamepad.html" style="color:#ffd75a">gamepad.html</a> で開けます。</p>';
   }
@@ -300,7 +301,8 @@ body:not(.input-pad) .pad-focus{outline:none!important;box-shadow:none!important
     if (a === 'diag') { W.from = from === 'pause' || from === 'opts' ? 'pause' : ''; diagWin(); return; }
     if (a.startsWith('opt:')) {
       const k = a.slice(4), o = I.opts;
-      if (k === 'confirm') I.setOpt('confirm', o.confirm === 'east' ? 'south' : 'east');
+      if (k === 'confirm') I.setOpt('confirm', ({ auto: 'south', south: 'east', east: 'auto' })[o.confirm] || 'south');
+      if (k === 'labels') I.setOpt('labels', ({ auto: 'xbox', xbox: 'ps', ps: 'nintendo', nintendo: 'auto' })[o.labels] || 'xbox');
       if (k === 'rumble') { I.setOpt('rumble', !o.rumble); if (I.opts.rumble) I.rumble(180); }
       if (k === 'cursor') { const s = +o.cursorSpeed || 1; I.setOpt('cursorSpeed', s < 0.8 ? 1 : s > 1.2 ? 0.6 : 1.5); }
       if (k === 'dz') { const d = +o.deadzone || 0.22; I.setOpt('deadzone', d >= 0.3 ? 0.12 : Math.round((d + 0.06) * 100) / 100); }
@@ -339,7 +341,7 @@ body:not(.input-pad) .pad-focus{outline:none!important;box-shadow:none!important
     const want = I.device === 'pad' && PADUI.ctx.startsWith('mg:');
     if (want) {
       const p = profileOf(PADUI.ctx) || {};
-      const txt = (p.help || []).slice(0, 5).map(([bt, t]) => bt.split('/').map(x => { const m = /^(DPAD)(.*)$/.exec(x); if (m) return I.label('DPAD') + m[2]; if (x === 'LS') return '左スティック'; if (x === 'RS') return '右スティック'; return I.label(I.opts.confirm === 'east' && (x === 'A' || x === 'B') ? (x === 'A' ? 'B' : 'A') : x); }).join('/') + ':' + t.replace(/（.*?）/g, '')).join('　') + `　${I.label('SELECT')}:操作方法`;
+      const txt = (p.help || []).slice(0, 5).map(([bt, t]) => bt.split('/').map(x => { const m = /^(DPAD)(.*)$/.exec(x); if (m) return I.label('DPAD') + m[2]; if (x === 'LS') return '左スティック'; if (x === 'RS') return '右スティック'; return I.label(I.confirmEast() && (x === 'A' || x === 'B') ? (x === 'A' ? 'B' : 'A') : x); }).join('/') + ':' + t.replace(/（.*?）/g, '')).join('　') + `　${I.label('SELECT')}:操作方法`;
       if (h.dataset.padHelp !== txt) { if (!('padOrig' in h.dataset)) h.dataset.padOrig = h.textContent; h.textContent = txt; h.dataset.padHelp = txt; h.title = txt; }
     } else if ('padOrig' in h.dataset) { if (h.textContent === h.dataset.padHelp) h.textContent = h.dataset.padOrig; delete h.dataset.padOrig; delete h.dataset.padHelp; h.title = ''; }
   }
@@ -363,7 +365,7 @@ body:not(.input-pad) .pad-focus{outline:none!important;box-shadow:none!important
     return { up: !!b.UP || ay < -0.5, down: !!b.DOWN || ay > 0.5, left: !!b.LEFT || ax < -0.5, right: !!b.RIGHT || ax > 0.5 };
   }
   // 物理ボタン → 論理（決定ボタンを右にしていれば A と B を入れ替える）
-  function logical(b) { if (I.opts.confirm === 'east') { if (b === 'A') return 'B'; if (b === 'B') return 'A'; } return b; }
+  function logical(b) { if (I.confirmEast()) { if (b === 'A') return 'B'; if (b === 'B') return 'A'; } return b; }
   const btnKeys = new Map();    // 論理ボタン → 押したキー（離す時に同じ物を離す）
 
   function uiDir(dir, repeat) {
@@ -445,7 +447,12 @@ body:not(.input-pad) .pad-focus{outline:none!important;box-shadow:none!important
     if (P.START) { if (W.open && (W.kind === 'pause' || W.kind === 'disc')) closeWin(); else if (!W.open) pauseMenu(); return; }
     if (P.SELECT) { if (W.open && W.kind === 'help') act('close'); else if (!W.open) helpWin(); return; }
     // 診断の窓：B の長押しで閉じる（ボタンを試せるように、短い押しは診断が受ける）
-    if (W.open && W.kind === 'diag' && window.PADDIAG && (PADDIAG.wiz || PADDIAG.react)) { if (S.buttons.B || S.buttons.A && I.opts.confirm === 'east') { selHeldT += dt; if (selHeldT > 1) { selHeldT = 0; act('close'); } } else selHeldT = 0; return; }
+    // 診断の窓：ボタンを全部試せるように、閉じるのはキャンセルの長押し（1 秒）だけ。学習・反応テスト中は十字キー・決定も診断が受ける
+    const diagOn = W.open && W.kind === 'diag';
+    if (diagOn) {
+      if (S.buttons[I.actionButton('cancel')]) { selHeldT += dt; if (selHeldT > 1) { selHeldT = 0; act('close'); return; } } else selHeldT = 0;
+      if (window.PADDIAG && (PADDIAG.wiz || PADDIAG.react)) return;
+    }
 
     const isUi = c === 'ui' || c === 'home' || c === 'padmenu';
     const move = c === 'padmenu' ? 'tap' : prof.move || 'tap';
@@ -488,7 +495,7 @@ body:not(.input-pad) .pad-focus{outline:none!important;box-shadow:none!important
     // ボタン
     if (c === 'padmenu') {
       if (P[I.actionButton('confirm')]) uiConfirm();
-      else if (P[I.actionButton('cancel')]) uiCancel();
+      else if (P[I.actionButton('cancel')] && !diagOn) uiCancel();
       else if (P.LB || P.RB) uiTab(P.RB ? 1 : -1);
       return;
     }

@@ -14,6 +14,8 @@
 .pdg .pdg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;}
 .pdg .pdg-b{padding:4px 2px;border:1px solid rgba(230,224,255,.3);border-radius:4px;text-align:center;background:#16123e;font-size:12px;position:relative;overflow:hidden;}
 .pdg .pdg-b.on{background:#2f8f3a;border-color:#bfffc8;}
+.pdg .pdg-b.seen:not(.on){border-color:#ffd75a;color:#ffd75a;}
+.pdg textarea{width:100%;box-sizing:border-box;min-height:120px;background:#0c0a26;color:#e8e4ff;border:1px solid rgba(230,224,255,.3);border-radius:4px;font:11px/1.4 monospace;}
 .pdg .pdg-b small{display:block;color:#a99cc8;font-size:10px;}
 .pdg .pdg-b i{position:absolute;left:0;bottom:0;height:3px;background:#ffd75a;}
 .pdg .pdg-sticks{display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
@@ -36,7 +38,7 @@
     host: null, log: [], wiz: null, react: null, off: [], raf: 0,
     mount(host, opts) {
       const I = root.INPUT; if (!host || !I) return;
-      this.unmount(); this.host = host; this.opts = opts || {};
+      this.unmount(); this.host = host; this.opts = opts || {}; this.seen = {}; this.rawSeen = {}; this.axMax = {};
       if (!document.getElementById('pdg-style')) { const s = document.createElement('style'); s.id = 'pdg-style'; s.textContent = CSS; document.head.appendChild(s); }
       host.innerHTML = `<div class="pdg">
         <div class="pdg-pads"></div>
@@ -47,6 +49,7 @@
         <h3>入力遅延の目安</h3><div class="pdg-lat"></div>
         <h3>振動</h3><div class="pdg-rum"></div>
         <h3>接続・切断の記録</h3><div class="pdg-log"></div>
+        <h3>結果を送る</h3><div class="pdg-rep">全部のボタンを一度ずつ押し、スティックを一周回してから押してください（押したボタンは黄色の枠になります）。<br><button type="button" data-act="report">📋 診断結果をコピー</button><span class="pdg-repmsg"></span><textarea class="pdg-reptxt" readonly hidden></textarea></div>
       </div>`;
       const q = s => host.querySelector(s);
       const bg = q('.pdg-btns'); bg.innerHTML = I.BTN.map(b => `<div class="pdg-b" data-b="${b}">${b}<small>#${I.STD[b]}</small><i></i></div>`).join('');
@@ -79,6 +82,7 @@
       if (a === 'skip' && this.wiz) this.wizNext(null);
       if (a === 'cancel') { this.wiz = null; this.renderStatic(); }
       if (a === 'rum1') I.rumble(200, 0, 0.5); if (a === 'rum2') I.rumble(300, 1, 1); if (a === 'rum3') I.rumble(1000, 0.5, 0.3);
+      if (a === 'report') this.copyReport();
       if (a === 'react') this.react = { at: performance.now() + 1200 + Math.random() * 2000, shown: 0 };
     },
     wizNext(found) {
@@ -104,7 +108,9 @@
       if (!this.host || !this.host.isConnected) { this.unmount(); return; }
       const I = root.INPUT, q = s => this.host.querySelector(s), gp = I.raw();
       if ((gp ? gp.id : '') !== this.lastId) this.renderStatic();
-      for (const el of this.host.querySelectorAll('.pdg-b')) { const b = el.dataset.b; el.classList.toggle('on', !!S.buttons[b]); el.querySelector('i').style.width = Math.round((S.values[b] || 0) * 100) + '%'; }
+      for (const b in S.buttons) if (S.buttons[b]) this.seen[b] = true;
+      if (gp) { Array.from(gp.buttons).forEach((x, i) => { if (typeof x === 'number' ? x > 0.5 : x.pressed) this.rawSeen[i] = true; }); Array.from(gp.axes).forEach((v, i) => { const m = Math.abs(v); if (m <= 1.01 && m > (this.axMax[i] || 0)) this.axMax[i] = m; }); }
+      for (const el of this.host.querySelectorAll('.pdg-b')) { const b = el.dataset.b; el.classList.toggle('on', !!S.buttons[b]); el.classList.toggle('seen', !!this.seen[b]); el.querySelector('i').style.width = Math.round((S.values[b] || 0) * 100) + '%'; }
       for (const el of this.host.querySelectorAll('.pdg-st')) { const s = I.stick(el.dataset.s); el.querySelector('b').style.transform = `translate(${s.x * 36}px,${s.y * 36}px)`; }
       q('.pdg-trig').innerHTML = ['LT', 'RT'].map(t => `<div>${t}：${Math.round((S.values[t] || 0) * 100)}%</div>`).join('') + `<div>LX ${S.axes.LX.toFixed(2)} LY ${S.axes.LY.toFixed(2)}<br>RX ${S.axes.RX.toFixed(2)} RY ${S.axes.RY.toFixed(2)}</div>`;
       q('.pdg-raw').textContent = gp ? 'buttons: ' + Array.from(gp.buttons).map((b, i) => `${i}:${(typeof b === 'number' ? b : b.value).toFixed(2)}${b.pressed ? '*' : ''}`).join(' ') + '\naxes: ' + Array.from(gp.axes).map((a, i) => `${i}:${a.toFixed(2)}`).join(' ') : '—';
@@ -132,6 +138,33 @@
         if (found) this.wizNext(found);
       }
     },
+  };
+  /** 実機の確認結果を文にする（チャットに貼って送れるように） */
+  D.report = function () {
+    const I = root.INPUT, gp = I.raw(), st = I.stats, nav = root.navigator || {};
+    const mm = q => { try { return root.matchMedia && root.matchMedia(q).matches; } catch (e) { return false; } };
+    const lines = ['【だんのうら ゲームパッド診断】' + new Date().toLocaleString(),
+      '端末：' + (nav.userAgent || '?'),
+      'https：' + (root.isSecureContext ? 'はい' : 'いいえ') + '　ホーム画面から起動：' + (mm('(display-mode: standalone)') || nav.standalone ? 'はい' : 'いいえ') + '　画面：' + (root.innerWidth || 0) + '×' + (root.innerHeight || 0)];
+    if (!gp) { lines.push('コントローラー：見つからない（ボタンを押しても出ない）'); return lines.join('\n'); }
+    const seen = I.BTN.filter(b => this.seen && this.seen[b]), miss = I.BTN.filter(b => !(this.seen && this.seen[b]));
+    lines.push('名前：' + gp.id, '配置：' + (gp.mapping || '（非標準）') + '　ボタン' + gp.buttons.length + '・軸' + gp.axes.length + '　推定の流儀：' + I.familyOf(gp.id) + '　表記：' + I.family() + '　決定：' + (I.confirmEast() ? '右' : '下'),
+      '学習した割り当て：' + (I.maps[gp.id] ? JSON.stringify(I.maps[gp.id]) : 'なし'),
+      '押せた論理ボタン：' + (seen.join(' ') || 'なし'), 'まだ押していない：' + (miss.join(' ') || 'なし（全部）'),
+      '押せた生の番号：' + (Object.keys(this.rawSeen || {}).join(',') || 'なし'),
+      '軸の最大の振れ：' + Object.keys(this.axMax || {}).map(i => i + ':' + this.axMax[i].toFixed(2)).join(' '),
+      '振動：' + (I.canRumble() ? '使える' : '使えない'),
+      '遅延：読み取り間隔 ' + (st.pollGapN ? (st.pollGapSum / st.pollGapN).toFixed(1) : '-') + 'ms　更新→読み取り ' + (st.lagN ? (st.lagSum / st.lagN).toFixed(1) + 'ms（最大' + st.lagMax.toFixed(1) + '）' : '時刻なし'),
+      '記録：' + this.log.slice(0, 6).join(' ／ '));
+    return lines.join('\n');
+  };
+  D.copyReport = function () {
+    const txt = this.report(), ta = this.host && this.host.querySelector('.pdg-reptxt'), msg = this.host && this.host.querySelector('.pdg-repmsg');
+    if (ta) { ta.hidden = false; ta.value = txt; }
+    const done = ok => { if (msg) msg.textContent = ok ? '　コピーしました。チャットに貼り付けて送ってください。' : '　下の文を長押し（右クリック）でコピーしてください。'; };
+    try { if (root.navigator.clipboard && root.navigator.clipboard.writeText) { root.navigator.clipboard.writeText(txt).then(() => done(true), () => { if (ta) ta.select(); done(false); }); return txt; } } catch (e) { /* 下へ */ }
+    try { if (ta) { ta.select(); done(root.document.execCommand('copy')); } } catch (e) { done(false); }
+    return txt;
   };
   function snap(gp) { return { b: Array.from(gp.buttons).map(b => typeof b === 'number' ? b : (b.pressed ? Math.max(1, b.value) : b.value)), a: Array.from(gp.axes) }; }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }

@@ -229,7 +229,7 @@ registerMinigame({
       // コントローラーは入力管理（input/input-manager.js の INPUT）経由で読む。論理ボタン（A＝下 B＝右 X＝左 Y＝上…）を標準配置の番号に戻して使う
       const S = (typeof INPUT !== 'undefined' && INPUT.state && INPUT.state.connected) ? INPUT.state : null;
       const NUM = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'SELECT', 'START', 'L3', 'R3', 'UP', 'DOWN', 'LEFT', 'RIGHT'];
-      const sw = typeof INPUT !== 'undefined' && INPUT.opts && INPUT.opts.confirm === 'east';   // 決定ボタンを右にしている時は A と B を入れ替える
+      const sw = typeof INPUT !== 'undefined' && INPUT.confirmEast && INPUT.confirmEast();   // 決定ボタンを右にしている時は A と B を入れ替える
       for (const g of S ? [S] : []) {
         const b = i => { let n = NUM[i]; if (sw && (n === 'A' || n === 'B')) n = n === 'A' ? 'B' : 'A'; return !!g.buttons[n]; }, ax = g.axes.LX || 0, ay = g.axes.LY || 0;
         o.l = o.l || b(14) || ax < -.4; o.r = o.r || b(15) || ax > .4; o.dn = o.dn || b(13) || ay > .6; o.up = o.up || b(12) || ay < -.6;

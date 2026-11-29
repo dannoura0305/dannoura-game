@@ -112,7 +112,7 @@
       this.el.querySelector('.vk-val').innerHTML = v.map(ch => ch === '\u0000' ? '<i></i>' : ch.replace(/[&<>]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[x])).join('');
       this.el.querySelector('.vk-mode').textContent = `${MODES[this.mode]}　${this.val.length}/${this.max}`;
       const L = root.INPUT ? (b => INPUT.label(b)) : (b => b);
-      const sw = root.INPUT && INPUT.opts.confirm === 'east';
+      const sw = root.INPUT && INPUT.confirmEast();
       this.el.querySelector('.vk-hint').textContent = `${L(sw ? 'B' : 'A')}：入れる　${L(sw ? 'A' : 'B')}：消す　${L('X')}：文字の種類　${L('Y')}：゛゜小　${L('LB')}/${L('RB')}：カーソル　${L('START')}：決定　${L('SELECT')}：やめる`;
     },
     insert(ch) { if (!ch || ch === '　') return; if (this.val.length >= this.max) return; this.val.splice(this.caret, 0, ch); this.caret++; },
@@ -141,7 +141,7 @@
     frame(S, now) {
       if (!this.isOpen() || !S.connected) return;
       const P = S.pressed, b = S.buttons, ax = S.axes.LX, ay = S.axes.LY;
-      const sw = INPUT.opts.confirm === 'east', ok = sw ? 'B' : 'A', ng = sw ? 'A' : 'B';
+      const sw = INPUT.confirmEast(), ok = sw ? 'B' : 'A', ng = sw ? 'A' : 'B';
       const D = { up: b.UP || ay < -0.5, down: b.DOWN || ay > 0.5, left: b.LEFT || ax < -0.5, right: b.RIGHT || ax > 0.5 };
       if (this.skip) { this.skip = false; for (const d in D) if (D[d]) this.rep[d] = now + 360; return; }
       for (const d in D) {

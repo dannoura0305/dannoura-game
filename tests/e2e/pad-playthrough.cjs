@@ -102,6 +102,9 @@ const ok = (name, cond, info) => { if (cond) { pass++; console.log('  ✓ ' + na
   ok('診断：X ボタンが光る', await ev(() => document.querySelector('.pdg-b[data-b="X"]').classList.contains('on')));
   await pad.up('X');
   await pad.tap('B', 400);
+  ok('診断：B を短く押しても閉じない（ボタンを全部試せる）', await ev(() => PADUI.win.kind === 'diag' && document.querySelector('.pdg-b[data-b="B"]').classList.contains('seen')));
+  ok('診断：結果の文を作れる', /押せた論理ボタン：.*X.*B|押せた論理ボタン：.*B.*X/.test(await ev(() => PADDIAG.report())));
+  await pad.hold('B', 1300);
   if (await ev(() => PADUI.win.open)) await pad.tap('B', 400);
   ok('診断を閉じる', await ev(() => !PADUI.win.open));
 
